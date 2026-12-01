@@ -280,7 +280,9 @@ The package intentionally differs from Buzz development defaults:
 - CORS is restricted to the deployed origin and known Tauri origins.
 - RustFS binds only to loopback, disables its console, and startup verifies that
   the bucket refuses anonymous requests.
-- The external Buzz APNs push gateway is disabled.
+- Mobile push through Block's public Buzz push gateway is off until the
+  operator opts in with `buzz-ctl push-enable`; `BUZZ_PUSH_*` environment
+  overrides are ignored.
 - The bundled deployment-admin dashboard is off until the operator opts in on a
   dedicated Cloudron alias domain. When enabled, its API always requires NIP-98
   signatures; `BUZZ_ADMIN_*` environment overrides are ignored.
@@ -407,6 +409,9 @@ Run commands through the Cloudron Web Terminal or `cloudron exec`:
 /app/code/buzz-ctl admin-enable "<ALIAS_DOMAIN>"
 /app/code/buzz-ctl admin-disable
 /app/code/buzz-ctl admin-status
+/app/code/buzz-ctl push-enable
+/app/code/buzz-ctl push-disable
+/app/code/buzz-ctl push-status
 /app/code/buzz-ctl feedback-list [--limit 1-1000]
 /app/code/buzz-ctl status
 /app/code/buzz-ctl storage-status
@@ -472,6 +477,39 @@ Security model:
 To turn the dashboard off, run `/app/code/buzz-ctl admin-disable`, then remove
 the alias. `admin-status` shows the configured host, the current aliases, and
 the active `admin_api`.
+
+### Mobile push notifications
+
+The Buzz mobile app can notify members while it is closed through Block's
+public Buzz push gateway. This package keeps push off until you opt in:
+
+```bash
+/app/code/buzz-ctl push-enable
+```
+
+The command restarts only the relay and confirms that the relay's NIP-11
+document advertises the `buzz-push-v1` capability. Members' mobile apps then
+offer notifications for this community. `push-status` shows the configured and
+active state; `push-disable` turns push off again.
+
+Before enabling push, note that:
+
+- The relay makes outbound HTTPS requests to Block's gateway at
+  `https://push.buzz.xyz/v1/deliveries/apns`, the URL upstream's self-hosting
+  template uses; the public gateway does not yet serve the newer
+  `/v1/deliveries` route. The relay signs each delivery with NIP-98.
+- The relay stores only opaque, gateway-issued capabilities in encrypted leases,
+  never APNs tokens or provider credentials. A wake tells the app to fetch new
+  events from this relay. The gateway still learns which enrolled devices this
+  relay wakes and when.
+- Push is experimental upstream. iOS uses the App Store Buzz app. Android
+  support follows upstream's released Android app and public gateway support;
+  it needs no package change.
+- The package always uses the public gateway URL above and ignores
+  `BUZZ_PUSH_ENABLED`, `BUZZ_PUSH_GATEWAY_DELIVERY_URL`,
+  `BUZZ_PUSH_EXECUTOR_KEY_ID` and `BUZZ_PUSH_GATEWAY_TIMEOUT_MS` from the
+  container environment, so `cloudron env set` cannot enable push or redirect
+  deliveries.
 
 ## Persistence and backups
 
@@ -560,7 +598,8 @@ pinned Cloudron base image and prevent mixed-architecture binaries.
 - Buzz is early software with rough edges and incomplete areas.
 - The browser UI does not replace the desktop or mobile clients.
 - This package runs one relay and disables the experimental multi-relay mesh.
-- External mobile push delivery is disabled by default.
+- Mobile push is off by default and, once enabled, depends on Block's public
+  push gateway.
 - The deployment-admin dashboard needs a dedicated Cloudron alias domain and a
   NIP-07 browser extension or Buzz desktop to sign in.
 - Public App Store submission remains deferred until private lifecycle,

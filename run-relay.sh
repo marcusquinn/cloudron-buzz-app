@@ -13,6 +13,9 @@ readonly ADMIN_HOST_FILE="/app/data/config/admin-host"
 # The relay is public, so the admin API must always require NIP-98 signatures.
 readonly ADMIN_AUTH_MODE="nip98"
 readonly FQDN_PATTERN='^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
+readonly PUSH_ENABLED_FILE="/app/data/config/push-enabled"
+# Block's public gateway, exactly as upstream's deploy/compose template pins it.
+readonly PUSH_GATEWAY_DELIVERY_URL="https://push.buzz.xyz/v1/deliveries/apns"
 
 log() {
 	local message="$1"
@@ -53,6 +56,16 @@ configured_admin_host() {
 		fi
 	done
 	warn "Deployment-admin host ${host} is no longer a Cloudron alias of this app; the admin dashboard stays disabled. Re-add the alias or run buzz-ctl admin-disable."
+	return 0
+}
+
+# Succeeds only when the operator opted in with buzz-ctl push-enable.
+push_opted_in() {
+	[[ -e "$PUSH_ENABLED_FILE" || -L "$PUSH_ENABLED_FILE" ]] || return 1
+	if [[ -L "$PUSH_ENABLED_FILE" || ! -f "$PUSH_ENABLED_FILE" ]]; then
+		warn "Ignoring ${PUSH_ENABLED_FILE}: not a regular file; mobile push stays disabled. Run buzz-ctl push-disable."
+		return 1
+	fi
 	return 0
 }
 
@@ -175,7 +188,6 @@ main() {
 	export BUZZ_SERVE_GIT_WEB_GUI="$FEATURE_ENABLED"
 	export BUZZ_WEB_DIR="/srv/buzz/web"
 	export BUZZ_ADMIN_WEB_DIR="/srv/buzz/admin-web"
-	export BUZZ_PUSH_GATEWAY_DELIVERY_URL=""
 	export BUZZ_USAGE_METRICS_PER_COMMUNITY="off"
 	export BUZZ_GIT_REPO_PATH="${RUN_DIR}/git-repos"
 	export BUZZ_GIT_PACK_CACHE_PATH="${RUN_DIR}/git-pack-cache"
@@ -202,6 +214,19 @@ main() {
 		log "Deployment-admin dashboard enabled at https://${admin_host} (NIP-98)"
 	else
 		log "Deployment-admin host disabled"
+	fi
+
+	# Mobile push is an operator opt-in through buzz-ctl. Container environment
+	# overrides must never enable it or redirect deliveries to another gateway.
+	unset BUZZ_PUSH_ENABLED BUZZ_PUSH_GATEWAY_DELIVERY_URL BUZZ_PUSH_EXECUTOR_KEY_ID BUZZ_PUSH_GATEWAY_TIMEOUT_MS
+	if push_opted_in; then
+		export BUZZ_PUSH_ENABLED="$FEATURE_ENABLED"
+		export BUZZ_PUSH_GATEWAY_DELIVERY_URL="$PUSH_GATEWAY_DELIVERY_URL"
+		log "Mobile push enabled through ${PUSH_GATEWAY_DELIVERY_URL}"
+	else
+		export BUZZ_PUSH_ENABLED="false"
+		export BUZZ_PUSH_GATEWAY_DELIVERY_URL=""
+		log "Mobile push disabled"
 	fi
 
 	ensure_private_bucket "$storage_access_key" "$storage_secret_key" || return 1

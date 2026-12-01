@@ -219,6 +219,31 @@ assert_admin_surface_contract() {
 	return 0
 }
 
+# GH#151: mobile push is an operator opt-in. Only run-relay.sh may configure it,
+# it must ignore container overrides, and it may only use the public gateway.
+assert_push_contract() {
+	local runtime_script=""
+
+	assert_contains run-relay.sh 'readonly PUSH_GATEWAY_DELIVERY_URL="https://push.buzz.xyz/v1/deliveries/apns"' || return 1
+	assert_contains run-relay.sh 'unset BUZZ_PUSH_ENABLED BUZZ_PUSH_GATEWAY_DELIVERY_URL BUZZ_PUSH_EXECUTOR_KEY_ID BUZZ_PUSH_GATEWAY_TIMEOUT_MS' || return 1
+	assert_precedes run-relay.sh 'unset BUZZ_PUSH_ENABLED' "export BUZZ_PUSH_ENABLED=\"\$FEATURE_ENABLED\"" || return 1
+	assert_contains run-relay.sh 'export BUZZ_PUSH_ENABLED="false"' || return 1
+	assert_contains run-relay.sh 'export BUZZ_PUSH_GATEWAY_DELIVERY_URL=""' || return 1
+	[[ "$(grep -Fc "BUZZ_PUSH_GATEWAY_DELIVERY_URL=\"\$PUSH_GATEWAY_DELIVERY_URL\"" "${ROOT_DIR}/run-relay.sh")" -eq 1 ]] ||
+		fail "run-relay.sh must select the public push gateway exactly once" || return 1
+	for runtime_script in start.sh run-rustfs.sh storage-setup.sh run-pairing-relay.sh buzz-ctl supervisord.conf Dockerfile CloudronManifest.json; do
+		if grep -Eq 'BUZZ_PUSH_' "${ROOT_DIR}/${runtime_script}"; then
+			fail "${runtime_script} must not configure mobile push" || return 1
+		fi
+	done
+	assert_contains buzz-ctl 'readonly PUSH_ENABLED_FILE="/app/data/config/push-enabled"' || return 1
+	assert_contains buzz-ctl 'push-enable) push_enable || return 1 ;;' || return 1
+	assert_contains buzz-ctl 'push-disable) push_disable || return 1 ;;' || return 1
+	assert_contains buzz-ctl 'push-status) push_status || return 1 ;;' || return 1
+	assert_contains README.md 'buzz-ctl push-enable' || return 1
+	return 0
+}
+
 main() {
 	local required_file=""
 	local shell_script=""
@@ -227,7 +252,7 @@ main() {
 		assert_file "$required_file" || return 1
 	done
 
-	jq --exit-status ".manifestVersion == 2 and .httpPort == 3000 and .healthCheckPath == \"/_readiness\" and .version == \"0.2.2\" and .upstreamVersion == \"1.0.6\" and .minBoxVersion == \"10.0.0\" and .multiDomain == true and .iconUrl != \"\" and .packagerName != \"\" and .packagerUrl == \"https://github.com/marcusquinn\" and .packageUrl == \"https://github.com/marcusquinn/cloudron-buzz-app\" and (.mediaLinks | length) > 0 and .changelog == \"file://CHANGELOG\" and (.addons | has(\"localstorage\") and has(\"postgresql\") and has(\"redis\"))" "${ROOT_DIR}/CloudronManifest.json" >/dev/null || {
+	jq --exit-status ".manifestVersion == 2 and .httpPort == 3000 and .healthCheckPath == \"/_readiness\" and .version == \"0.3.0\" and .upstreamVersion == \"1.0.10\" and .minBoxVersion == \"10.0.0\" and .multiDomain == true and .iconUrl != \"\" and .packagerName != \"\" and .packagerUrl == \"https://github.com/marcusquinn\" and .packageUrl == \"https://github.com/marcusquinn/cloudron-buzz-app\" and (.mediaLinks | length) > 0 and .changelog == \"file://CHANGELOG\" and (.addons | has(\"localstorage\") and has(\"postgresql\") and has(\"redis\"))" "${ROOT_DIR}/CloudronManifest.json" >/dev/null || {
 		fail "CloudronManifest.json does not match the package contract" || return 1
 	}
 	pass "Cloudron manifest contract"
@@ -237,8 +262,8 @@ main() {
 	jq --exit-status '[.versions[].manifest | select(has("packageUrl")) | (.minBoxVersion | split(".") | .[0] | tonumber) >= 10] | all' "${ROOT_DIR}/CloudronVersions.json" >/dev/null || {
 		fail "Catalog entries with packageUrl must require Cloudron 10.0.0 or later" || return 1
 	}
-	assert_contains CHANGELOG '[0.2.2]' || return 1
-	assert_contains CHANGELOG.md '[0.2.2]' || return 1
+	assert_contains CHANGELOG '[0.3.0]' || return 1
+	assert_contains CHANGELOG.md '[0.3.0]' || return 1
 	assert_contains PUBLISHING.md 'cloudron versions update --image=<DIGEST> --version=<VERSION> --state=published' || return 1
 	jq -e '.versions["0.1.4"].publishState == "published"' "${ROOT_DIR}/CloudronVersions.json" >/dev/null || fail "Published catalog state contract failed" || return 1
 	assert_published_catalog_baseline || return 1
@@ -301,7 +326,6 @@ main() {
 
 	assert_contains run-relay.sh "BUZZ_REQUIRE_AUTH_TOKEN=\"\$FEATURE_ENABLED\"" || return 1
 	assert_contains run-relay.sh "BUZZ_REQUIRE_RELAY_MEMBERSHIP=\"\$FEATURE_ENABLED\"" || return 1
-	assert_contains run-relay.sh "BUZZ_PUSH_GATEWAY_DELIVERY_URL=\"\"" || return 1
 	assert_contains run-relay.sh "BUZZ_GIT_REPO_PATH=\"\${RUN_DIR}/git-repos\"" || return 1
 	assert_contains run-relay.sh "BUZZ_PAIRING_RELAY_URL=\"wss://\${CLOUDRON_APP_DOMAIN}/pair\"" || return 1
 	assert_contains run-relay.sh 'BUZZ_BIND_ADDR="127.0.0.1:3001"' || return 1
@@ -314,6 +338,7 @@ main() {
 	assert_contains supervisord.conf '[program:buzz-pairing-relay]' || return 1
 	assert_contains supervisord.conf '[program:nginx]' || return 1
 	assert_admin_surface_contract || return 1
+	assert_push_contract || return 1
 	pass "Production security defaults"
 	assert_contains Dockerfile 'ARG RUSTFS_SHA256=a834096dafa1f1a55825a2cdaf49d006a193978d344f2d508c2be475133738a3' || return 1
 	assert_contains Dockerfile 'sha256sum -c -' || return 1
