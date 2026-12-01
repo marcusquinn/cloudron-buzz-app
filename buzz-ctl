@@ -387,7 +387,13 @@ push_disable() {
 			return 0
 		fi
 	fi
-	rm -f -- "$PUSH_ENABLED_FILE" || { fail "Could not remove ${PUSH_ENABLED_FILE}" || return 1; }
+	if [[ -d "$PUSH_ENABLED_FILE" && ! -L "$PUSH_ENABLED_FILE" ]]; then
+		# Never delete recursively: only an empty directory marker is cleared.
+		rmdir -- "$PUSH_ENABLED_FILE" ||
+			{ fail "${PUSH_ENABLED_FILE} is a non-empty directory; inspect it and remove it manually" || return 1; }
+	else
+		rm -f -- "$PUSH_ENABLED_FILE" || { fail "Could not remove ${PUSH_ENABLED_FILE}" || return 1; }
+	fi
 	restart_relay || return 1
 	advertised=$(active_push) || return 1
 	if [[ "$advertised" != disabled ]]; then
