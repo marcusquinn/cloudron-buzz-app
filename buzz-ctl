@@ -6,6 +6,7 @@ set -euo pipefail
 
 readonly OWNER_FILE="/app/data/config/owner-public-key"
 readonly ADMIN_HOST_FILE="/app/data/config/admin-host"
+readonly PUSH_ENABLED_FILE="/app/data/config/push-enabled"
 readonly FQDN_PATTERN='^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
 readonly RELAY_LOCAL_URL="http://127.0.0.1:3000"
 readonly RELAY_PUBLIC_KEY_FILE="/app/data/config/relay-public-key"
@@ -257,11 +258,20 @@ is_alias_domain() {
 	return 1
 }
 
+# Prints the relay's NIP-11 document for the app's public host. The relay binds
+# discovery to the community mapped to the request Host, so loopback requests
+# must present the app domain rather than 127.0.0.1.
+relay_info() {
+	[[ -n "${CLOUDRON_APP_DOMAIN:-}" ]] || { fail "CLOUDRON_APP_DOMAIN is not set" || return 1; }
+	curl --fail --silent --show-error --max-time 5 \
+		--header 'Accept: application/nostr+json' \
+		--header "Host: ${CLOUDRON_APP_DOMAIN}" "${RELAY_LOCAL_URL}/" || return 1
+	return 0
+}
+
 # Prints the admin_api origin the running relay advertises in NIP-11, if any.
 active_admin_api() {
-	curl --fail --silent --show-error --max-time 5 \
-		--header 'Accept: application/nostr+json' "${RELAY_LOCAL_URL}/" |
-		jq -r '.admin_api // empty' || return 1
+	relay_info | jq -r '.admin_api // empty' || return 1
 	return 0
 }
 
@@ -341,6 +351,70 @@ admin_status() {
 	return 0
 }
 
+# Prints "enabled" when the running relay advertises buzz-push-v1 in NIP-11.
+active_push() {
+	relay_info |
+		jq -r 'if ((.supported_extensions // []) | index("buzz-push-v1")) != null and .push != null then "enabled" else "disabled" end' || return 1
+	return 0
+}
+
+push_enable() {
+	local advertised=""
+
+	exec 8>/run/buzz/storage-migration.lock
+	flock -n 8 || { fail "Storage setup, legacy purge, owner, admin or push change is in progress" || return 1; }
+	write_config_file "$PUSH_ENABLED_FILE" "enabled" || return 1
+	restart_relay || return 1
+	advertised=$(active_push) || return 1
+	if [[ "$advertised" != enabled ]]; then
+		fail "The relay does not advertise buzz-push-v1 after enabling push; check the relay log" || return 1
+	fi
+	printf "Mobile push enabled through Block's public Buzz push gateway (push.buzz.xyz).\n"
+	printf "Members' Buzz mobile apps can now enroll for notifications on this community.\n"
+	return 0
+}
+
+push_disable() {
+	local advertised=""
+
+	exec 8>/run/buzz/storage-migration.lock
+	flock -n 8 || { fail "Storage setup, legacy purge, owner, admin or push change is in progress" || return 1; }
+	if [[ ! -e "$PUSH_ENABLED_FILE" && ! -L "$PUSH_ENABLED_FILE" ]]; then
+		# A previous attempt may have removed the file but failed to restart.
+		advertised=$(active_push) || return 1
+		if [[ "$advertised" == disabled ]]; then
+			printf "Mobile push is already disabled.\n"
+			return 0
+		fi
+	fi
+	rm -f -- "$PUSH_ENABLED_FILE" || { fail "Could not remove ${PUSH_ENABLED_FILE}" || return 1; }
+	restart_relay || return 1
+	advertised=$(active_push) || return 1
+	if [[ "$advertised" != disabled ]]; then
+		fail "The relay still advertises buzz-push-v1; check the relay log" || return 1
+	fi
+	printf "Mobile push disabled.\n"
+	return 0
+}
+
+push_status() {
+	local configured="disabled"
+	local advertised=""
+
+	if [[ -L "$PUSH_ENABLED_FILE" || (-e "$PUSH_ENABLED_FILE" && ! -f "$PUSH_ENABLED_FILE") ]]; then
+		configured="invalid (not a regular file)"
+	elif [[ -f "$PUSH_ENABLED_FILE" ]]; then
+		configured="enabled"
+	fi
+	advertised=$(active_push) || return 1
+	printf "Configured mobile push: %s\n" "$configured"
+	printf "Active buzz-push-v1: %s\n" "$advertised"
+	if [[ "$configured" != "$advertised" ]]; then
+		printf "The configured state is not active. Run buzz-ctl push-enable or push-disable, then check the relay log.\n"
+	fi
+	return 0
+}
+
 feedback_list() {
 	local option="$1"
 	local limit="$2"
@@ -371,6 +445,9 @@ usage() {
 		"  admin-enable <alias-domain>             Serve the deployment-admin dashboard on a Cloudron alias" \
 		"  admin-disable                           Turn the deployment-admin dashboard off" \
 		"  admin-status                            Show the configured and active admin host" \
+		"  push-enable                             Enable mobile push through Block's public gateway" \
+		"  push-disable                            Turn mobile push off" \
+		"  push-status                             Show the configured and active mobile push state" \
 		"  feedback-list [--limit N]               List in-app product feedback (N: 1-1000, default 100)" \
 		"  status                                  Show process and dependency health" \
 		"  storage-status                          Show active store and migration counts" \
@@ -404,6 +481,9 @@ main() {
 		;;
 	admin-disable) admin_disable || return 1 ;;
 	admin-status) admin_status || return 1 ;;
+	push-enable) push_enable || return 1 ;;
+	push-disable) push_disable || return 1 ;;
+	push-status) push_status || return 1 ;;
 	feedback-list) feedback_list "$first_argument" "$second_argument" || return 1 ;;
 	status) status || return 1 ;;
 	storage-status) storage_status || return 1 ;;

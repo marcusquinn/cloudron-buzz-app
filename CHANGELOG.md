@@ -4,6 +4,46 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Added
+
+- Opt-in mobile push through Block's public Buzz push gateway (GH#151).
+  `buzz-ctl push-enable`, `push-disable`, and `push-status` manage it. When
+  enabled, the relay sets `BUZZ_PUSH_ENABLED=true` with the exact gateway URL
+  that upstream's `deploy/compose` template pins
+  (`https://push.buzz.xyz/v1/deliveries/apns`) and advertises `buzz-push-v1`
+  in NIP-11. Push stays off by default.
+
+### Changed
+
+- Track Buzz release `1.0.10` (GH#155). Update the pinned Buzz relay image to
+  `sha-e21606b` (`sha256:aa7c6623...`), the exact relay revision that Buzz
+  `1.0.10` pins. Upstream's SLSA provenance and deployment-eligibility
+  attestations were verified for this index and revision. The relay
+  environment variable set is unchanged from `c0ce498`.
+- `buzz-ctl admin-status` and `push-status` read NIP-11 with the app domain as
+  the request host, because the relay binds discovery to the community mapped
+  to that host.
+
+### Security
+
+- The relay launcher ignores `BUZZ_PUSH_ENABLED`,
+  `BUZZ_PUSH_GATEWAY_DELIVERY_URL`, `BUZZ_PUSH_EXECUTOR_KEY_ID`, and
+  `BUZZ_PUSH_GATEWAY_TIMEOUT_MS` from the container environment, so
+  `cloudron env set` cannot enable push or redirect deliveries to another
+  gateway.
+
+### Upgrade notes
+
+- The relay auto-applies migrations `0093`-`0105` at first start, including
+  upstream's foreign-key drops and the community-artifact expand/contract
+  sequence. Upstream's ordering requirements cover fleets where older relays
+  keep serving during the rollout; this package runs one relay, which Cloudron
+  stops before the new version starts, so updating directly from 0.2.2 is safe.
+  Cloudron's pre-update backup is the rollback path; do not downgrade the app
+  without restoring that backup.
+
 ## [0.2.2] - 2026-11-21
 
 ### Changed
