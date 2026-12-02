@@ -1,3 +1,6 @@
+[0.3.1]
+* Update the supported Buzz desktop release to 1.0.11. The relay is unchanged: 1.0.11 pins the same relay revision as 1.0.10.
+
 [0.3.0]
 * Support Buzz desktop and mobile 1.0.10: update the relay to the exact revision Buzz 1.0.10 is built against.
 * Add opt-in mobile push notifications through Block's public Buzz push gateway. Run buzz-ctl push-enable to turn it on, push-disable to turn it off, and push-status to check it. Push stays off until you opt in.

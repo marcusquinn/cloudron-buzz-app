@@ -8,7 +8,7 @@ set -euo pipefail
 # from block/buzz main images. Each app release pins the block/buzz revision it
 # was built against (src-tauri/Cargo.toml, buzz-audio-client), so the packaged
 # relay must contain that revision. The NIP-CL relay commit remains a floor.
-readonly BUZZ_APP_RELEASE="v1.0.10"
+readonly BUZZ_APP_RELEASE="v1.0.11"
 readonly BUZZ_APP_RELAY_REVISION="e21606bf968b561106d6ca7272d1c6be4031366d"
 readonly BUZZ_NIP_CL_REVISION="d28f6b2f7095b50a2c987a42e9b4ca345f8e9dac"
 readonly BUZZ_REVISION="e21606bf968b561106d6ca7272d1c6be4031366d"
