@@ -94,14 +94,12 @@ Format: `- [ ] tNNN Description @owner #tag ~estimate risk:level logged:date`
 -->
 
 ## Done
+<!-- todo-archive: high-water=t15; older done/declined entries are in todo/done/YYYY-MM.md (GH#41532) -->
 
-- [x] t015 Protect Buzz catalog publication with a scoped PAT ref:GH#39 pr:#40
-  testing:runtime-verified completed:2026-07-31
 <!--TOON:done[1]{id,desc,owner,tags,est,actual,logged,started,completed,status}:
 t007,Fix metrics workflow caller permission,,bug,,,,,2026-07-22,done
 -->
 
-- [x] t007 Fix metrics workflow caller permission #bug ref:GH#1 completed:2026-07-22
 
 ## Declined
 
