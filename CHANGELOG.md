@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-10
+
+### Changed
+
+- Update the supported Buzz desktop release to `1.0.14` (GH#163). The relay is
+  unchanged: `1.0.14` pins the same relay revision as `1.0.11`.
+
 ## [0.3.1] - 2026-12-02
 
 ### Changed
