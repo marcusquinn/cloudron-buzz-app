@@ -8,13 +8,13 @@ set -euo pipefail
 # from block/buzz main images. Each app release pins the block/buzz revision it
 # was built against (src-tauri/Cargo.toml, buzz-audio-client), so the packaged
 # relay must contain that revision. The NIP-CL relay commit remains a floor.
-readonly BUZZ_APP_RELEASE="v1.0.14"
-readonly BUZZ_APP_RELAY_REVISION="e21606bf968b561106d6ca7272d1c6be4031366d"
+readonly BUZZ_APP_RELEASE="v1.0.17"
+readonly BUZZ_APP_RELAY_REVISION="1d7cca83ec9a47de980c213c23489cd999549769"
 readonly BUZZ_NIP_CL_REVISION="d28f6b2f7095b50a2c987a42e9b4ca345f8e9dac"
-readonly BUZZ_REVISION="e21606bf968b561106d6ca7272d1c6be4031366d"
-readonly BUZZ_IMAGE="ghcr.io/block/buzz:sha-e21606b"
-readonly BUZZ_INDEX_DIGEST="sha256:aa7c66232f4ec78f4a0436b3eeb9321662402cbc86d42b3c5e8dc900ef788ea4"
-readonly BUZZ_AMD64_DIGEST="sha256:eed4c0054c99c3367fb4bd0e6cc6b52033f390eab7aca77867757230d2dd390c"
+readonly BUZZ_REVISION="1d7cca83ec9a47de980c213c23489cd999549769"
+readonly BUZZ_IMAGE="ghcr.io/block/buzz:sha-1d7cca8"
+readonly BUZZ_INDEX_DIGEST="sha256:3cf82554dbba23a6db224297c130465712faed1e8eb4c905e9daa54d51025902"
+readonly BUZZ_AMD64_DIGEST="sha256:1a3d614b14cc455d6ca6c5cbab947e710c1466f9ad5c0b6e88329ffbdad2c08a"
 
 github_api() {
 	local repository="$1"
