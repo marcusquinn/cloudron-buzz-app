@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-13
+
+### Changed
+
+- Track Buzz release `1.0.17` (GH#166). Update the pinned Buzz relay image to
+  `sha-1d7cca8` (`sha256:3cf82554...`), the exact relay revision (`1d7cca83...`)
+  that Buzz `1.0.17` pins in `src-tauri/Cargo.toml`, and record the published
+  `0.3.2` catalog manifest digest in `test/published-catalog-manifests.sha256`.
+
 ## [0.3.2] - 2026-12-10
 
 ### Changed
