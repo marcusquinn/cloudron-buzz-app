@@ -310,7 +310,7 @@ main() {
 		fail "Legacy Silo launcher and migration scripts must be removed" || return 1
 	fi
 	assert_contains Dockerfile 'LABEL org.opencontainers.image.licenses="MIT AND Apache-2.0"' || return 1
-	assert_contains Dockerfile "cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b" || return 1
+	assert_contains Dockerfile "cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee" || return 1
 	if grep -Eq "^FROM[[:space:]]+([^[:space:]@-][^[:space:]@]*|--platform=[^[:space:]]+[[:space:]]+[^[:space:]@]+)(:latest)?([[:space:]]|$)" "${ROOT_DIR}/Dockerfile"; then
 		fail "Every Docker stage must be tag-and-digest pinned" || return 1
 	fi

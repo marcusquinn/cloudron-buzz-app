@@ -12,7 +12,6 @@
   unchanged: `1.0.18` pins the same relay revision as `1.0.17`, and the
   published `0.3.3` catalog manifest digest is recorded in
   `test/published-catalog-manifests.sha256`.
-- Update the Cloudron base image to `6.0.2` (required by release preflight).
 
 ## [0.3.3] - 2026-12-13
 
