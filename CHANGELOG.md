@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-15
+
+### Changed
+
+- Update the supported Buzz desktop release to `1.0.18` (GH#171). The relay is
+  unchanged: `1.0.18` pins the same relay revision as `1.0.17`, and the
+  published `0.3.3` catalog manifest digest is recorded in
+  `test/published-catalog-manifests.sha256`.
+
 ## [0.3.3] - 2026-12-13
 
 ### Changed
