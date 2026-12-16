@@ -1,3 +1,6 @@
+[0.3.5]
+* Update the supported Buzz desktop release to 1.0.19. The relay is unchanged: 1.0.19 pins the same relay revision as 1.0.18.
+
 [0.3.4]
 * Update the supported Buzz desktop release to 1.0.18. The relay is unchanged: 1.0.18 pins the same relay revision as 1.0.17.
 
