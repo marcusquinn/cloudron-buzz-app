@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # SPDX-FileCopyrightText: 2026 Marcus Quinn
 
-FROM --platform=linux/amd64 ghcr.io/block/buzz:sha-1d7cca8@sha256:3cf82554dbba23a6db224297c130465712faed1e8eb4c905e9daa54d51025902 AS buzz
+FROM --platform=linux/amd64 ghcr.io/block/buzz:sha-b396029@sha256:a87ced55579d0ce677efab6eb67780c70b0cd32c23607748843757ebef4433f6 AS buzz
 
 FROM cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee
 

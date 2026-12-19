@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-19
+
+### Changed
+
+- Track Buzz desktop and mobile release `1.0.21` (GH#177): update the pinned
+  Buzz relay image to `sha-b396029` (`sha256:a87ced55...`), the exact relay
+  revision (`b396029f...`) Buzz `1.0.21` is built against. The published
+  `0.3.5` catalog manifest digest is recorded in
+  `test/published-catalog-manifests.sha256`.
+
 ## [0.3.5] - 2026-12-16
 
 ### Changed
