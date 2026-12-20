@@ -4,7 +4,7 @@
 
 FROM --platform=linux/amd64 ghcr.io/block/buzz:sha-b396029@sha256:a87ced55579d0ce677efab6eb67780c70b0cd32c23607748843757ebef4433f6 AS buzz
 
-FROM cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee
+FROM cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b
 
 LABEL org.opencontainers.image.title="Buzz for Cloudron"
 LABEL org.opencontainers.image.description="Cloudron package for the Buzz human-agent collaboration workspace"

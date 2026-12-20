@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-20
+
+### Changed
+
+- Update the Cloudron base image to `6.0.2` (GH#180). The Buzz relay is
+  unchanged.
+
 ## [0.3.6] - 2026-12-19
 
 ### Changed

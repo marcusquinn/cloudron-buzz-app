@@ -1,3 +1,6 @@
+[0.3.7]
+* Update the Cloudron base image to 6.0.2. The Buzz relay is unchanged.
+
 [0.3.6]
 * Track Buzz desktop and mobile release 1.0.21: update the pinned Buzz relay image to sha-b396029, the exact relay revision Buzz 1.0.21 is built against.
 
