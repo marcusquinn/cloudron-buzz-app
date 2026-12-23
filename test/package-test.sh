@@ -247,6 +247,7 @@ assert_push_contract() {
 main() {
 	local required_file=""
 	local shell_script=""
+	local git_index=""
 
 	for required_file in CloudronManifest.json Dockerfile start.sh run-rustfs.sh storage-setup.sh run-pairing-relay.sh run-relay.sh buzz-ctl nginx.conf supervisord.conf README.md SECURITY.md CHANGELOG.md CHANGELOG CloudronVersions.json PUBLISHING.md DESIGN.md media/hero.png LICENSE LICENSES/Apache-2.0.txt THIRD_PARTY_NOTICES.md icon.png scripts/publish-cloudron-catalog.sh test/published-catalog-manifests.sha256 test/pairing-proxy-test.sh test/storage-guard-test.sh test/publish-catalog-test.sh test/verify-buzz-image.sh .agents/AGENTS.md .github/workflows/cloudron-catalog-publish.yml .github/workflows/cloudron-package-release.yml; do
 		assert_file "$required_file" || return 1
@@ -284,7 +285,10 @@ main() {
 	assert_contains SECURITY.md "GitHub's private vulnerability reporting" || return 1
 	assert_contains SECURITY.md "| Latest: \`version\` in \`CloudronManifest.json\` | \`upstreamVersion\` in \`CloudronManifest.json\`" || return 1
 
-	if git -C "$ROOT_DIR" ls-files -s | grep -Eq '^120000 '; then
+	git_index=$(git -C "$ROOT_DIR" ls-files -s) || {
+		fail "Failed to inspect tracked files in ${ROOT_DIR}" || return 1
+	}
+	if grep -Eq '^120000 ' <<<"$git_index"; then
 		fail "Published source must not contain tracked symlinks" || return 1
 	fi
 	if git -C "$ROOT_DIR" grep -IEn '(/Users/[^/[:space:]]+/|/home/[^/[:space:]]+/)' -- . ':!test/package-test.sh'; then
