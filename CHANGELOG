@@ -1,3 +1,6 @@
+[0.3.8]
+* Update the supported Buzz desktop release to 1.0.22. The relay is unchanged: 1.0.22 pins the same relay revision as 1.0.21.
+
 [0.3.7]
 * Update the Cloudron base image to 6.0.2. The Buzz relay is unchanged.
 
